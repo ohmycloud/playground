@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rust Notebook — Playground</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-toggle-sidebar" class="icon-btn" title="切换侧边栏">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+        <div class="brand">
+          <div class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+              <path d="M9 8h6"></path>
+              <path d="M9 12h4"></path>
+            </svg>
+          </div>
+          <span class="brand-title">Rust Notebook</span>
+        </div>
+        <span id="rustc-badge" class="env-pill">rustc ...</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="shortcut-hint" title="快捷键">
+          <kbd>⌘</kbd><kbd>↵</kbd> 运行
+          <span class="dot-sep">·</span>
+          <kbd>⌘</kbd><kbd>S</kbd> 保存
+        </div>
+        <button id="btn-new-scratch" class="btn btn-ghost" title="新建临时实验 Cell">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          临时 Cell
+        </button>
+        <button id="btn-new-file" class="btn btn-secondary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          新建文件
+        </button>
+        <button id="btn-run-all" class="btn btn-primary" title="依次运行当前打开的所有 Cell">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          全部运行
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <!-- Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-top">
+          <div class="search-box">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="file-search" type="text" placeholder="搜索 .rs 文件..." autocomplete="off" />
+            <span id="file-count" class="count-pill">0</span>
+          </div>
+          <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">全部</button>
+            <button class="filter-tab" data-filter="open">已打开</button>
+            <button class="filter-tab" data-filter="nightly">Nightly</button>
+          </div>
+        </div>
+
+        <div id="file-list" class="file-list">
+          <div class="sidebar-empty">正在加载文件...</div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span id="workspace-path" class="workspace-path" title=""></span>
+        </div>
+      </aside>
+
+      <!-- Main Notebook Area -->
+      <main class="notebook-main">
+        <div id="notebook-cells" class="notebook-cells">
+          <!-- Cells rendered dynamically -->
+        </div>
+
+        <div class="notebook-bottom-bar">
+          <button id="btn-add-scratch-bottom" class="add-cell-trigger">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            添加一个新的实验代码 Cell
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- New File Modal -->
+  <div id="modal-new-file" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-new-title">
+      <div class="modal-header">
+        <h3 id="modal-new-title">新建 Rust 文件</h3>
+        <button class="icon-btn modal-close" data-close="modal-new-file" title="关闭">✕</button>
+      </div>
+      <form id="form-new-file" class="modal-body">
+        <label class="field-label" for="input-new-filename">文件名</label>
+        <div class="input-with-suffix">
+          <input id="input-new-filename" type="text" placeholder="例如: pattern-matching-2024" required autocomplete="off" />
+          <span class="input-suffix">.rs</span>
+        </div>
+
+        <label class="field-label" style="margin-top: 14px;">初始模板</label>
+        <div class="template-grid">
+          <label class="template-option">
+            <input type="radio" name="template" value="basic" checked />
+            <div class="template-box">
+              <div class="template-name">基础模板</div>
+              <div class="template-desc">简洁的 fn main() 入口</div>
+            </div>
+          </label>
+          <label class="template-option">
+            <input type="radio" name="template" value="nightly" />
+            <div class="template-box">
+              <div class="template-name">Nightly 特性</div>
+              <div class="template-desc">附带 #![feature(...)] 头部</div>
+            </div>
+          </label>
+          <label class="template-option">
+            <input type="radio" name="template" value="struct" />
+            <div class="template-box">
+              <div class="template-name">Struct & Trait</div>
+              <div class="template-desc">结构体、枚举与 Debug 示例</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="modal-new-file">取消</button>
+          <button type="submit" class="btn btn-primary">创建并打开</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Save Scratch As Modal -->
+  <div id="modal-save-as" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-save-as-title">
+      <div class="modal-header">
+        <h3 id="modal-save-as-title">保存临时 Cell 为文件</h3>
+        <button class="icon-btn modal-close" data-close="modal-save-as" title="关闭">✕</button>
+      </div>
+      <form id="form-save-as" class="modal-body">
+        <label class="field-label" for="input-save-as-filename">目标文件名</label>
+        <div class="input-with-suffix">
+          <input id="input-save-as-filename" type="text" placeholder="例如: my-experiment" required autocomplete="off" />
+          <span class="input-suffix">.rs</span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="modal-save-as">取消</button>
+          <button type="submit" class="btn btn-primary">保存文件</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="modal-delete" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>删除文件</h3>
+        <button class="icon-btn modal-close" data-close="modal-delete" title="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">确定要永久删除 <strong id="delete-target-name"></strong> 吗？此操作无法撤销。</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close="modal-delete">取消</button>
+          <button type="button" id="btn-confirm-delete" class="btn btn-danger">确认删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
